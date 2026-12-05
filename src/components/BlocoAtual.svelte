@@ -1,7 +1,7 @@
 <script>
   import { passosDoBloco, tituloTarefa, cincoDoTimer, TIMER_MIN } from '../lib/bloco.js';
   import { fmtRelogio, estado } from '../lib/foco.js';
-  import { app, iniciarCinco, cancelarFoco } from '../stores/app.svelte.js';
+  import { app, iniciarCinco, cancelarFoco, atualizarTimer } from '../stores/app.svelte.js';
   import PedidoClaude from './PedidoClaude.svelte';
   // Destaque do bloco ATUAL (pelo horário): tarefa concreta, passos e o botão "Começar". O cronômetro vive em app.timer (IndexedDB, por timestamps): sair do app não o reinicia.
   let { info, tarefa, ctx = {}, faseId, onFoco } = $props();
@@ -22,6 +22,11 @@
   const t5 = $derived(meu ? cincoDoTimer(timer, b.id, agora) : null);
   const est = $derived(meu ? estado(timer, agora) : null);
   const ROTULO = { agora: 'Bloco de agora', proximo: 'Próximo bloco', atrasado: 'Bloco que ficou para trás' };
+  // Durante os 5 min, "Parar" só encerra essa contagem; depois dela, cancelar o cronômetro exige confirmação.
+  function parar() {
+    if (t5 && !t5.acabou) { atualizarTimer((x) => ({ ...x, cinco: null })); return; }
+    if (confirm('Cancelar o cronômetro? O tempo desta sessão não será registrado.')) cancelarFoco();
+  }
   function comecar() { agora = Date.now(); iniciarCinco({ ...b, tarefa: tarefa ?? null }); }
 </script>
 <section class="card atual" aria-label={ROTULO[info.quando]}>
@@ -30,7 +35,7 @@
   {#if tarefa?.topico}<p class="sub">{b.materia} · {tarefa.topico}</p>{:else}<p class="sub">{b.titulo}</p>{/if}
   {#if meu && est}
     <div class="t5" role="timer" aria-live="off">
-      {#if t5 && !t5.acabou}
+      {#if t5 && !t5.acabou && timer.fase === 'foco'}
         <strong>{fmtRelogio(t5.restante * 1000)}</strong>
         <span>Só {TIMER_MIN} minutos. Depois você decide.</span>
       {:else}
@@ -40,7 +45,7 @@
     </div>
     <div class="bts">
       <button type="button" class="pri" onclick={onFoco}>Continuar no cronômetro do bloco</button>
-      <button type="button" class="sec" onclick={cancelarFoco}>Parar</button>
+      <button type="button" class="sec" onclick={parar}>{t5 && !t5.acabou ? 'Parar' : 'Cancelar cronômetro'}</button>
     </div>
   {:else if timer}
     <p class="sub">Cronômetro rodando: {timer.titulo}</p>

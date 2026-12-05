@@ -422,7 +422,8 @@ export async function iniciarFoco(b) {
 }
 /** "Começar" do cartão do bloco: inicia o cronômetro persistido e marca o início dos "só 5 minutos" no próprio timer. */
 export async function iniciarCinco(b) {
-  app.timer = { ...foco.iniciar(b, app.cfg.foco, Date.now()), cinco: Date.now() };
+  const agora = Date.now();
+  app.timer = { ...foco.iniciar(b, app.cfg.foco, agora), cinco: agora };
   await salvarTimer(); vibrar(pf(), 'toque');
 }
 export async function atualizarTimer(mudar) { app.timer = mudar(snap(app.timer)); await salvarTimer(); }
